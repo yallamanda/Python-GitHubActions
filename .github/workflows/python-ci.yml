@@ -1,0 +1,66 @@
+name: Python ci pipeline
+on:
+ push:
+   branches: [main]
+ pull_request: [main]  
+ workflow_dispatch:
+permissions: 
+ contents: read
+ 
+jobs:
+  lint:
+   name: Code Quality check
+   runs-on: ubuntu-22.04
+   steps:
+     - name: checkout code
+       uses: actions/checkout@v4
+     - name: python setup
+       uses: actions/setup-python@v6
+       with:
+         python-version: '3.12'
+     - name: Install lint dependecny
+       run: python -m pip install ruff
+     - name: run ruff
+       run: ruff check .
+     
+  test:
+   name: Unit tests
+   runs-on: ubuntu-22.04
+   steps:
+     - name: checkout code
+       uses: actions/checkout@v4
+     - name: python setup
+       uses: actions/setup-python@v6
+       with:
+         python-version: '3.12'
+     - name: Install test dependencies
+       run: python -m pip install Flask pytest
+     - name: run test and create report
+       run: python -m pytest -q --junitxml=test-results.xml
+     - name: Upload test reports
+       run: actions/upload-artfact@v4
+       if: always()
+       with:
+        name: test-report
+        path: test-results.xml
+        if-no-files-found: warn
+        retention-days: 7
+  package:
+    name: create application package
+    needs: [lint,test]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v4
+      - name: Create ZIP package
+        run: zip -r task-tracker .zip app.py tests
+      - name: Upload application package
+        uses: actions/upload-artifact@v4
+        with:
+            name: task-tracker-package
+            path: task-tracker.zip
+            retention-days: 7
+   
+
+     
+     
